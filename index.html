@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My DJSCE attendance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#0f172a;--mu:#64748b;--pr:#1e3a8a;--ln:#e2e8f0;--ok:#16a34a;--wn:#d97706;--bad:#dc2626;--okbg:#dcfce7;--wnbg:#fef3c7;--badbg:#fee2e2}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c2e;--tx:#e5e9f2;--mu:#94a3b8;--pr:#3b64d8;--ln:#24304a;--okbg:#0f2e1d;--wnbg:#33260a;--badbg:#3a1414}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:var(--pr);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}header small{opacity:.85}
+main{padding:12px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px}.sp{justify-content:space-between}
+.mu{color:var(--mu);font-size:13px}.b{font-weight:600}
+button{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 10px;cursor:pointer}
+button.pri{background:var(--pr);color:#fff;border-color:var(--pr)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.seg button.on.P{background:var(--ok);color:#fff;border-color:var(--ok)}
+.seg button.on.A{background:var(--bad);color:#fff;border-color:var(--bad)}
+.seg button.on.C{background:var(--mu);color:#fff;border-color:var(--mu)}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--ln);color:var(--mu)}
+.bar{height:8px;border-radius:99px;background:var(--ln);margin:8px 0;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:99px}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--tx);opacity:.5}
+.pill{font-size:12px;padding:6px 10px;border-radius:10px;display:inline-block}
+.ok{background:var(--okbg);color:var(--ok)}.wn{background:var(--wnbg);color:var(--wn)}.bad{background:var(--badbg);color:var(--bad)}
+.big{font-size:34px;font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:10px 0;font-size:12px;color:var(--mu)}
+nav button.on{color:var(--pr);font-weight:700}
+nav b{display:block;font-size:20px}
+input[type=number],input[type=date]{font:inherit;width:70px;padding:7px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx)}
+input[type=date]{width:auto}
+section{display:none}section.on{display:block}
+h3{margin:14px 2px 6px;font-size:14px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<header><h1>My DJSCE attendance</h1><small>F.Y.B.Tech Sem I · Mech-2 · Batch M2-3</small></header>
+<main>
+<section id="v-today" class="on">
+  <div class="row sp" style="margin-bottom:10px">
+    <button id="prev">‹</button>
+    <div style="text-align:center"><div class="b" id="dl"></div><input type="date" id="dp"></div>
+    <button id="next">›</button>
+  </div>
+  <div id="slots"></div>
+  <div class="row" style="gap:6px"><button id="hol" style="flex:1">🏖 Holiday / no lectures</button><button id="clr" style="flex:1">Clear day</button></div>
+  <button id="allp" class="pri" style="width:100%;margin-top:6px">✔ Mark all present</button>
+</section>
+<section id="v-over"></section>
+<section id="v-tt"></section>
+<section id="v-set"></section>
+</main>
+<nav>
+<button data-v="today" class="on"><b>📅</b>Today</button>
+<button data-v="over"><b>📊</b>Overview</button>
+<button data-v="tt"><b>🗓</b>Timetable</button>
+<button data-v="set"><b>⚙️</b>Settings</button>
+</nav>
+<script>
+const COURSES={
+ math:['Engg Mathematics','Lecture'],mathT:['Engg Mathematics','Tutorial'],
+ phy:['Engg Physics','Lecture'],phyL:['Engg Physics','Practical'],
+ mech:['Engg Mechanics','Lecture'],mechP:['Engg Mechanics','Practical'],
+ eclt:['Comm. & Lean Thinking','Lecture'],ecltT:['Comm. & Lean Thinking','Tutorial'],
+ spc:['Structured Programming (C)','Lab'],eg:['Engg Graphics I','Lecture'],egL:['Engg Graphics I','Lab'],
+ iil:['Ideation & Innovation Lab','Lab'],iks:['Indian Knowledge System','Lecture'],cour:['Coursera: Intro to AI for ME','Session']
+};
+// [course,start,end,faculty]
+const TT={
+1:[['spc','08:00','10:00','Prof. P. Hole Patil / S. Pandit / Dr. N. Desai'],['iil','10:00','12:00','Prof. S. Tawde / New Faculty 2 / Prof. A. Patade'],['cour','12:00','13:00','Dr. Amit Chaudhari']],
+2:[['ecltT','08:00','10:00','Prof. Aprajita Philips'],['eclt','11:00','12:00','Prof. Ranjit Puyed'],['mech','12:00','13:00','Prof. Dhaval Birajdar'],['phy','14:00','15:00','Dr. Supriya Chopade'],['mathT','15:00','16:00','Prof. M. Keshab / A. Banz / K. Shikhare']],
+3:[['iks','08:00','10:00','Prof. Sangeeta Rau / Rashmi Sinha'],['phy','10:00','11:00','Dr. Supriya Chopade'],['math','11:00','12:00','Prof. Manisha Keshab']],
+4:[['math','11:00','12:00','Prof. Manisha Keshab'],['mech','12:00','13:00','Dr. Pradip Patil'],['spc','14:00','16:00','Prof. P. Hole Patil / S. Pandit / Dr. N. Desai'],['mechP','16:00','18:00','Prof. Mehul Prajapati']],
+5:[['math','09:00','10:00','Prof. Manisha Keshab'],['phyL','10:00','12:00','Dr. Supriya Chopade'],['eg','13:00','14:00','Dr. K.N. Vijayakumar'],['egL','14:00','16:00','Dr. A. Sinha Babu / Prof. H. Chotai / Prof. T. Markose']]
+};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const KEY='djsce_att_v1';
+const $=s=>document.querySelector(s);
+let S=load(),cur=new Date();cur.setHours(12,0,0,0);
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.log)return s}catch(e){}return{target:75,baseline:{},log:{}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const h12=t=>{let h=+t.split(':')[0];return(h>12?h-12:h)+(h>=12?' PM':' AM')};
+const tl=(a,b)=>h12(a)+' – '+h12(b);
+
+function stats(id){
+ const b=S.baseline[id]||{a:0,t:0};let a=+b.a||0,t=+b.t||0;
+ for(const d in S.log)for(const k in S.log[d]){
+  if(k.split('@')[0]!==id)continue;const v=S.log[d][k];
+  if(v==='P'){a++;t++}else if(v==='A')t++;
+ }
+ return{a,t};
+}
+function advice(a,t){
+ const T=S.target;
+ if(!t)return{c:'wn',m:'No classes recorded yet'};
+ const p=a*100/t;
+ if(p>=T){const x=Math.floor(a*100/T-t+1e-9);return{c:'ok',m:x>0?`Safe — you can miss ${x} more`:'On the line — don\'t miss the next one'}}
+ const x=Math.ceil((T*t-100*a)/(100-T)-1e-9);
+ return{c:p>=T-5?'wn':'bad',m:`Attend next ${x} in a row to reach ${T}%`};
+}
+const col=p=>p>=S.target?'var(--ok)':p>=S.target-5?'var(--wn)':'var(--bad)';
+
+function renderToday(){
+ const slots=TT[cur.getDay()]||[],k=ds(cur),day=S.log[k]||{};
+ const isT=k===ds(new Date());
+ $('#dl').textContent=(isT?'Today · ':'')+cur.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+ $('#dp').value=k;
+ $('#slots').innerHTML=slots.length?slots.map(([c,s,e,f])=>{
+  const sk=c+'@'+s,v=day[sk];
+  return`<div class="card"><div class="row sp"><div><div class="b">${COURSES[c][0]}</div><div class="mu">${tl(s,e)} · ${f}</div></div><span class="tag">${COURSES[c][1]}</span></div>
+  <div class="seg">${[['P','Present'],['A','Absent'],['C','Cancelled']].map(([x,l])=>`<button class="${x} ${v===x?'on':''}" data-sk="${sk}" data-v="${x}">${l}</button>`).join('')}</div></div>`}).join('')
+  :'<div class="card mu" style="text-align:center;padding:30px">No lectures scheduled 🎉</div>';
+ ['hol','clr','allp'].forEach(i=>$('#'+i).style.display=slots.length?'':'none');
+}
+function setDay(fn){const k=ds(cur);S.log[k]=S.log[k]||{};fn(S.log[k]);if(!Object.keys(S.log[k]).length)delete S.log[k];save();renderToday()}
+function renderOver(){
+ let A=0,T=0;const ids=Object.keys(COURSES);
+ const rows=ids.map(id=>{const s=stats(id);A+=s.a;T+=s.t;return{id,...s}});
+ const op=T?A*100/T:0,ad=advice(A,T);
+ $('#v-over').innerHTML=`<div class="card" style="text-align:center"><div class="mu">Overall attendance</div><div class="big" style="color:${T?col(op):'inherit'}">${T?op.toFixed(1)+'%':'—'}</div><div class="mu">${A} / ${T} classes</div><span class="pill ${ad.c}">${ad.m}</span></div>
+ <h3>Target ${S.target}%</h3>`+rows.map(r=>{
+  const p=r.t?r.a*100/r.t:0,a=advice(r.a,r.t);
+  return`<div class="card"><div class="row sp"><div><div class="b">${COURSES[r.id][0]}</div><span class="tag">${COURSES[r.id][1]}</span></div><div style="text-align:right"><div class="b" style="font-size:20px;color:${r.t?col(p):'inherit'}">${r.t?p.toFixed(0)+'%':'—'}</div><div class="mu">${r.a}/${r.t}</div></div></div>
+  <div class="bar"><i style="width:${Math.min(p,100)}%;background:${col(p)}"></i><u style="left:${S.target}%"></u></div><span class="pill ${a.c}">${a.m}</span></div>`}).join('');
+}
+function renderTT(){
+ $('#v-tt').innerHTML=[1,2,3,4,5].map(d=>`<h3>${DAYS[d]}${d===new Date().getDay()?' · today':''}</h3>`+TT[d].map(([c,s,e,f])=>`<div class="card"><div class="row sp"><div class="b">${COURSES[c][0]}</div><span class="tag">${COURSES[c][1]}</span></div><div class="mu">${tl(s,e)} · ${f}</div></div>`).join('')).join('')+'<p class="mu">Saturday: no lectures. Source: F.Y.B.Tech Sem I timetable 2026-27, wef 21 Sep 2026 (M2, batch M2-3).</p>';
+}
+function renderSet(){
+ $('#v-set').innerHTML=`<div class="card"><div class="b">Attendance target</div><div class="row" style="margin-top:8px"><input type="number" id="tg" min="1" max="99" value="${S.target}"> <span class="mu">% (college rule is usually 75%)</span></div></div>
+ <h3>Classes already held before using the app</h3><p class="mu" style="margin:0 2px 8px">Enter attended / total held so far for each course. New entries from the Today tab are added on top.</p>
+ ${Object.keys(COURSES).map(id=>{const b=S.baseline[id]||{a:'',t:''};return`<div class="card row sp"><div><div class="b">${COURSES[id][0]}</div><span class="tag">${COURSES[id][1]}</span></div><div class="row"><input type="number" min="0" data-b="${id}" data-f="a" value="${b.a}" placeholder="att"><span>/</span><input type="number" min="0" data-b="${id}" data-f="t" value="${b.t}" placeholder="held"></div></div>`}).join('')}
+ <h3>Backup</h3><div class="row"><button id="exp" style="flex:1">Export</button><button id="imp" style="flex:1">Import</button><button id="rst" style="flex:1;color:var(--bad)">Reset</button></div><input type="file" id="fi" accept=".json" hidden>
+ <p class="mu">Data is stored only on this phone. Export a backup now and then.</p>`;
+}
+function show(v){
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ ({today:renderToday,over:renderOver,tt:renderTT,set:renderSet})[v]();window.scrollTo(0,0);
+}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+$('#prev').onclick=()=>{cur.setDate(cur.getDate()-1);renderToday()};
+$('#next').onclick=()=>{cur.setDate(cur.getDate()+1);renderToday()};
+$('#dp').onchange=e=>{if(e.target.value){const[y,m,d]=e.target.value.split('-').map(Number);cur=new Date(y,m-1,d,12);renderToday()}};
+$('#slots').onclick=e=>{const b=e.target.closest('button');if(!b)return;setDay(d=>{if(d[b.dataset.sk]===b.dataset.v)delete d[b.dataset.sk];else d[b.dataset.sk]=b.dataset.v})};
+$('#hol').onclick=()=>setDay(d=>(TT[cur.getDay()]||[]).forEach(([c,s])=>d[c+'@'+s]='C'));
+$('#clr').onclick=()=>setDay(d=>{for(const k in d)delete d[k]});
+$('#allp').onclick=()=>setDay(d=>(TT[cur.getDay()]||[]).forEach(([c,s])=>d[c+'@'+s]='P'));
+$('#v-set').onchange=e=>{
+ const t=e.target;
+ if(t.id==='tg'){S.target=Math.min(99,Math.max(1,+t.value||75));save()}
+ else if(t.dataset.b){const b=S.baseline[t.dataset.b]=S.baseline[t.dataset.b]||{a:'',t:''};b[t.dataset.f]=t.value===''?'':Math.max(0,+t.value);save()}
+ else if(t.id==='fi'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.log)throw 0;S=j;save();renderSet();alert('Imported')}catch(x){alert('Invalid backup file')}};r.readAsText(t.files[0])}
+};
+$('#v-set').onclick=e=>{
+ const id=e.target.id;
+ if(id==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='djsce-attendance-backup-'+ds(new Date())+'.json';a.click()}
+ if(id==='imp')$('#fi').click();
+ if(id==='rst'&&confirm('Delete ALL attendance data?')){S={target:75,baseline:{},log:{}};save();renderSet()}
+};
+show('today');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
